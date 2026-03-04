@@ -1,0 +1,280 @@
+---
+title: Installation
+description: Add Bomboni to your Rust project and configure feature flags
+---
+
+Bomboni is available on [crates.io](https://crates.io/crates/bomboni) and can be added to your project like any other Rust dependency.
+
+## Adding to your project
+
+Add Bomboni to your `Cargo.toml` file:
+
+```toml Cargo.toml
+[dependencies]
+bomboni = "0.2.1"
+```
+
+This gives you access to the core utilities including `bomboni_common` (identifiers and datetime) and `bomboni_macros` (helper macros).
+
+## Feature flags
+
+Bomboni uses Cargo feature flags to enable optional functionality. This keeps your dependencies minimal and compile times fast.
+
+### Core features
+
+<AccordionGroup>
+  <Accordion title="request">
+    Enables API request parsing and validation utilities following Google AIP standards.
+    
+    Includes:
+    - Filter expression parsing (AIP-160 compliant)
+    - Query ordering and pagination
+    - List and search query builders
+    - Schema validation
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["request"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="derive">
+    Enables derive macros for request parsing and WASM bindings.
+    
+    Automatically enables:
+    - `bomboni_request/derive` for Parse derive macro
+    - `bomboni_wasm/derive` for Wasm derive macro
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["derive", "request"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="prost">
+    Enables Protocol Buffer compilation utilities with prost.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["prost"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="proto">
+    Enables enhanced implementations of Google's well-known protobuf types.
+    
+    Automatically enables the `prost` feature.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["proto"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="template">
+    Enables Handlebars template rendering with custom helpers.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["template"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="fs">
+    Enables file system utilities for recursive operations.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["fs"] }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Serialization and async
+
+<AccordionGroup>
+  <Accordion title="serde">
+    Enables serde serialization and deserialization for Bomboni types.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["serde"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="tokio">
+    Enables async APIs using the tokio runtime.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["tokio"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="chrono">
+    Enables conversion utilities between Bomboni's `UtcDateTime` and chrono's datetime types.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["chrono"] }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### gRPC integration
+
+<AccordionGroup>
+  <Accordion title="tonic">
+    Enables integration with the tonic gRPC library.
+    
+    Provides conversions between Bomboni and tonic types, including status codes and error handling.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["tonic", "proto", "request"] }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Database support
+
+<AccordionGroup>
+  <Accordion title="postgres">
+    Enables PostgreSQL type conversions and SQL generation.
+    
+    Provides:
+    - Type conversions for IDs and datetime
+    - SQL filter generation for PostgreSQL dialect
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["postgres", "request"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="mysql">
+    Enables MySQL type conversions and SQL generation.
+    
+    Provides:
+    - Type conversions for IDs and datetime
+    - SQL filter generation for MySQL dialect
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["mysql", "request"] }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### WebAssembly support
+
+<AccordionGroup>
+  <Accordion title="wasm">
+    Enables WebAssembly support and TypeScript declaration generation.
+    
+    Automatically enables the `serde` feature for JavaScript interop.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["wasm"] }
+    ```
+  </Accordion>
+  
+  <Accordion title="js">
+    Enables JavaScript-specific type mappings and conversions.
+    
+    Use in combination with `wasm` for better JavaScript integration.
+    
+    ```toml Cargo.toml
+    [dependencies]
+    bomboni = { version = "0.2.1", features = ["wasm", "js"] }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Common combinations
+
+Here are some recommended feature combinations for different use cases:
+
+<CodeGroup>
+
+```toml gRPC service
+[dependencies]
+bomboni = { version = "0.2.1", features = [
+  "request",
+  "derive",
+  "proto",
+  "tonic",
+  "serde",
+  "tokio",
+  "postgres", # or "mysql"
+] }
+```
+
+```toml WASM library
+[dependencies]
+bomboni = { version = "0.2.1", features = [
+  "wasm",
+  "js",
+  "derive",
+  "serde",
+] }
+```
+
+```toml API server
+[dependencies]
+bomboni = { version = "0.2.1", features = [
+  "request",
+  "derive",
+  "serde",
+  "tokio",
+  "postgres",
+] }
+```
+
+```toml CLI tool
+[dependencies]
+bomboni = { version = "0.2.1", features = [
+  "serde",
+  "template",
+  "fs",
+] }
+```
+
+</CodeGroup>
+
+## Using individual crates
+
+You can also depend on individual Bomboni crates directly:
+
+```toml Cargo.toml
+[dependencies]
+bomboni_common = "0.2.1"
+bomboni_request = { version = "0.2.1", features = ["derive"] }
+bomboni_proto = "0.2.1"
+```
+
+This approach gives you more fine-grained control but requires managing dependencies between crates yourself.
+
+<Warning>
+  When using individual crates, ensure version compatibility. All Bomboni crates in the same project should use the same version number.
+</Warning>
+
+## Version compatibility
+
+Bomboni follows semantic versioning:
+
+- **0.2.x** - Current version, API may change
+- **Minimum Rust version** - Rust 2024 edition (Rust 1.83+)
+
+<Note>
+  Bomboni uses the 2024 edition of Rust. Make sure your project uses `edition = "2024"` in `Cargo.toml` or is compatible with 2024 edition dependencies.
+</Note>
+
+## Next steps
+
+Now that you have Bomboni installed, learn how to use it:
+
+<Card title="Quickstart guide" icon="rocket" href="/quickstart">
+  Build your first application with Bomboni
+</Card>

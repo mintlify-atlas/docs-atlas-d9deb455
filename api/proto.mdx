@@ -1,0 +1,415 @@
+---
+title: bomboni_proto
+description: Enhanced protobuf types with conversions and integrations
+---
+
+The `bomboni_proto` crate provides enhanced versions of Google's protobuf types with additional conversion methods, serde support, and integrations with popular Rust libraries.
+
+## google::protobuf Types
+
+### Any
+
+Represents any protobuf message type.
+
+#### Methods
+
+<ParamField path="new" type="fn(type_url: String, value: Vec<u8>) -> Self">
+  Creates a new `Any` message with the given type URL and value.
+</ParamField>
+
+<ParamField path="from_msg" type="fn<T: Name>(message: &T) -> Result<Self, EncodeError>">
+  Converts a protobuf message to an `Any` message.
+  
+  **Returns:** `Result<Any, EncodeError>` - Encoded Any message or encoding error
+</ParamField>
+
+<ParamField path="to_msg" type="fn<T: Default + Name>(self) -> Result<T, DecodeError>">
+  Converts an `Any` message back to the original protobuf message.
+  
+  **Returns:** `Result<T, DecodeError>` - Decoded message or error if type URL doesn't match
+</ParamField>
+
+#### Macros
+
+**impl_proto_any_convert!** - Implements `TryFrom` conversions between messages and `Any`:
+
+```rust
+impl_proto_any_convert!(MyMessage, OtherMessage);
+
+// Enables:
+let any: Any = MyMessage::default().try_into()?;
+let msg: MyMessage = any.try_into()?;
+```
+
+**impl_proto_any_serde!** - Implements serde serialization for `Any` with type-based dispatch:
+
+```rust
+mod my_any_serde {
+    impl_proto_any_serde!([MyMessage, OtherMessage]);
+}
+
+#[derive(Serialize, Deserialize)]
+struct Container {
+    #[serde(with = "my_any_serde")]
+    any: Any,
+}
+```
+
+**impl_proto_any_seq_serde!** - Implements serde for sequences of `Any`:
+
+```rust
+mod my_any_seq_serde {
+    impl_proto_any_seq_serde!(my_any_serde);
+}
+```
+
+### Timestamp
+
+Represents a point in time.
+
+#### Methods
+
+<ParamField path="new" type="fn(seconds: i64, nanos: i32) -> Self">
+  Creates a new `Timestamp` with the given seconds and nanoseconds.
+</ParamField>
+
+<ParamField path="normalized" type="fn(self) -> Self">
+  Returns a normalized canonical format of the timestamp.
+  
+  Ensures nanos are in the range [0, 999999999] and handles overflow/underflow.
+</ParamField>
+
+#### Conversions
+
+<ParamField path="From<UtcDateTime>" type="impl From<UtcDateTime> for Timestamp">
+  Converts from `bomboni_common::UtcDateTime`
+</ParamField>
+
+<ParamField path="TryFrom<Timestamp>" type="impl TryFrom<Timestamp> for UtcDateTime">
+  Converts to `bomboni_common::UtcDateTime`
+</ParamField>
+
+<ParamField path="From<SystemTime>" type="impl From<SystemTime> for Timestamp">
+  Converts from `std::time::SystemTime`
+</ParamField>
+
+<ParamField path="chrono" type="Feature: chrono">
+  When the `chrono` feature is enabled:
+  - `TryFrom<Timestamp>` for `DateTime<Utc>`
+  - `From<DateTime<Utc>>` for `Timestamp`
+  - `TryFrom<Timestamp>` for `NaiveDateTime`
+  - `From<NaiveDateTime>` for `Timestamp`
+</ParamField>
+
+#### String Format
+
+<ParamField path="Display" type="impl Display for Timestamp">
+  Formats as RFC3339 string (e.g., `"1970-01-01T00:00:10.000000002Z"`)
+</ParamField>
+
+<ParamField path="FromStr" type="impl FromStr for Timestamp">
+  Parses from RFC3339 string format
+</ParamField>
+
+#### Serde
+
+Timestamp automatically serializes/deserializes as RFC3339 strings.
+
+### Duration
+
+Represents a time span.
+
+#### Methods
+
+<ParamField path="new" type="fn(seconds: i64, nanos: i32) -> Self">
+  Creates a new `Duration` with the given seconds and nanoseconds.
+</ParamField>
+
+<ParamField path="normalized" type="fn(self) -> Self">
+  Returns a normalized canonical format of the duration.
+  
+  Ensures nanos have the same sign as seconds and are in the valid range.
+</ParamField>
+
+#### Conversions
+
+<ParamField path="TryFrom<std::time::Duration>" type="impl TryFrom<std::time::Duration>">
+  Converts from standard library Duration (only positive durations)
+</ParamField>
+
+<ParamField path="TryFrom<Duration>" type="impl TryFrom<Duration> for std::time::Duration">
+  Converts to standard library Duration (fails for negative durations)
+</ParamField>
+
+<ParamField path="TryFrom<time::Duration>" type="impl TryFrom<time::Duration>">
+  Converts from `time` crate Duration
+</ParamField>
+
+<ParamField path="chrono" type="Feature: chrono">
+  When the `chrono` feature is enabled:
+  - `TryFrom<chrono::Duration>` for `Duration`
+  - `TryFrom<Duration>` for `chrono::Duration`
+</ParamField>
+
+#### String Format
+
+<ParamField path="Display" type="impl Display for Duration">
+  Formats as string with 's' suffix (e.g., `"10.000000002s"`)
+</ParamField>
+
+<ParamField path="FromStr" type="impl FromStr for Duration">
+  Parses from string format (e.g., `"10.5s"`)
+</ParamField>
+
+### FieldMask
+
+Represents a field mask for partial updates.
+
+#### Methods
+
+<ParamField path="new" type="fn(paths: Vec<String>) -> Self">
+  Creates a new field mask with the given paths.
+</ParamField>
+
+<ParamField path="contains" type="fn(&self, path: &str) -> bool">
+  Checks if this field mask contains the exact given path.
+</ParamField>
+
+<ParamField path="masks" type="fn(&self, field_path: &str) -> bool">
+  Checks if this field mask masks the given field path.
+  
+  Returns true if any path in the mask is a prefix of the field path.
+</ParamField>
+
+#### Conversions
+
+<ParamField path="From<T>" type="impl<T: IntoIterator<Item = impl ToString>> From<T>">
+  Creates a FieldMask from any iterator of string-like items.
+  
+  **Example:**
+  ```rust
+  let mask = FieldMask::from(["user.name", "user.email"]);
+  ```
+</ParamField>
+
+#### Serde
+
+FieldMask serializes as a comma-separated string (e.g., `"user.name,user.email"`).
+
+### Empty
+
+Represents an empty message.
+
+<ParamField path="new" type="fn() -> Self">
+  Creates a new empty message.
+</ParamField>
+
+### Struct and Value
+
+Dynamic JSON-like structures.
+
+#### Struct Methods
+
+<ParamField path="new" type="fn(fields: BTreeMap<String, Value>) -> Self">
+  Creates a new struct with the given fields.
+</ParamField>
+
+#### Conversions
+
+<ParamField path="TryFrom<serde_json::Value>" type="impl TryFrom<serde_json::Value> for Struct">
+  Converts from JSON Value (must be an object)
+</ParamField>
+
+<ParamField path="From<Struct>" type="impl From<Struct> for serde_json::Value">
+  Converts to JSON Value
+</ParamField>
+
+<ParamField path="From<BTreeMap/HashMap>" type="impl From<BTreeMap/HashMap<String, Value>>">
+  Creates Struct from map of Values
+</ParamField>
+
+<ParamField path="From<BTreeMap/HashMap>" type="impl From<BTreeMap/HashMap<String, JsonValue>>">
+  Creates Struct from map of JSON Values
+</ParamField>
+
+#### Value Conversions
+
+<ParamField path="From<JsonValue>" type="impl From<serde_json::Value> for Value">
+  Converts JSON values to protobuf Values
+</ParamField>
+
+<ParamField path="From<Value>" type="impl From<Value> for serde_json::Value">
+  Converts protobuf Values to JSON
+</ParamField>
+
+### Wrappers
+
+Wrapper types for primitive values: `StringValue`, `Int32Value`, `Int64Value`, `UInt32Value`, `UInt64Value`, `FloatValue`, `DoubleValue`, `BoolValue`, `BytesValue`.
+
+#### Conversions
+
+All wrappers implement `From` and `Into` for their corresponding primitive types:
+
+```rust
+let wrapper: Int32Value = 42.into();
+let value: i32 = wrapper.into();
+
+let str_wrapper: StringValue = "hello".into();
+let string: String = str_wrapper.into();
+```
+
+#### String Parsing
+
+Numeric wrappers implement `FromStr`:
+
+```rust
+let value: Int64Value = "42".parse()?;
+```
+
+#### Display
+
+All wrappers implement `Display` for easy formatting.
+
+## google::rpc Types
+
+### Status
+
+Represents an RPC status with code, message, and details.
+
+#### Methods
+
+<ParamField path="new" type="fn(code: Code, message: String, details: Vec<Any>) -> Self">
+  Creates a new Status with the given code, message, and error details.
+</ParamField>
+
+#### Tonic Integration
+
+When the `tonic` feature is enabled:
+
+<ParamField path="TryFrom<tonic::Status>" type="impl TryFrom<tonic::Status> for Status">
+  Converts from tonic Status, decoding the details
+</ParamField>
+
+<ParamField path="TryFrom<Status>" type="impl TryFrom<Status> for tonic::Status">
+  Converts to tonic Status, encoding the details
+</ParamField>
+
+#### Serde Helpers
+
+**detail_serde** module - For single Any details:
+```rust
+#[derive(Serialize, Deserialize)]
+struct Response {
+    #[serde(with = "google::rpc::status::detail_serde")]
+    detail: Any,
+}
+```
+
+**details_serde** module - For Vec of Any details:
+```rust
+#[derive(Serialize, Deserialize)]
+struct Response {
+    #[serde(with = "google::rpc::status::details_serde")]
+    details: Vec<Any>,
+}
+```
+
+### Code
+
+RPC status codes enum.
+
+Supported codes:
+- `Ok` (0)
+- `Cancelled` (1)
+- `Unknown` (2)
+- `InvalidArgument` (3)
+- `DeadlineExceeded` (4)
+- `NotFound` (5)
+- `AlreadyExists` (6)
+- `PermissionDenied` (7)
+- `ResourceExhausted` (8)
+- `FailedPrecondition` (9)
+- `Aborted` (10)
+- `OutOfRange` (11)
+- `Unimplemented` (12)
+- `Internal` (13)
+- `Unavailable` (14)
+- `DataLoss` (15)
+- `Unauthenticated` (16)
+
+#### Methods
+
+<ParamField path="to_status_code" type="fn(&self) -> StatusCode" requires="tonic">
+  Converts RPC code to HTTP status code following Google API design guidelines.
+  
+  **Mappings:**
+  - `InvalidArgument`, `FailedPrecondition`, `OutOfRange` → 400 BAD_REQUEST
+  - `Unauthenticated` → 401 UNAUTHORIZED
+  - `PermissionDenied` → 403 FORBIDDEN
+  - `NotFound` → 404 NOT_FOUND
+  - `Aborted`, `AlreadyExists` → 409 CONFLICT
+  - `ResourceExhausted` → 429 TOO_MANY_REQUESTS
+  - `Cancelled` → 499
+  - Others → 500 INTERNAL_SERVER_ERROR
+</ParamField>
+
+#### Tonic Integration
+
+When the `tonic` feature is enabled:
+
+<ParamField path="TryFrom<tonic::Code>" type="impl TryFrom<tonic::Code> for Code">
+  Converts from tonic Code
+</ParamField>
+
+<ParamField path="TryFrom<Code>" type="impl TryFrom<Code> for tonic::Code">
+  Converts to tonic Code
+</ParamField>
+
+### Error Detail Types
+
+The following error detail types support conversion to/from `Any`:
+
+- **ErrorInfo** - Additional error information with reason, domain, and metadata
+- **RetryInfo** - Information about when to retry
+- **DebugInfo** - Debug information with stack trace and detail
+- **QuotaFailure** - Quota violation details
+- **PreconditionFailure** - Precondition failure details
+- **BadRequest** - Bad request field violations
+- **RequestInfo** - Request metadata
+- **ResourceInfo** - Resource information
+- **Help** - Help links
+- **LocalizedMessage** - Localized error messages
+
+All of these types have `TryFrom` conversions with `Any`:
+
+```rust
+let error_info = ErrorInfo {
+    reason: "INVALID_EMAIL".to_string(),
+    domain: "myapp.example.com".to_string(),
+    metadata: Default::default(),
+};
+
+let any: Any = error_info.try_into()?;
+let decoded: ErrorInfo = any.try_into()?;
+```
+
+## Macros
+
+### include_proto!
+
+Includes generated protobuf code.
+
+```rust
+include_proto!("mypackage");
+// Expands to: include!(concat!(env!("OUT_DIR"), "/mypackage.rs"));
+```
+
+### include_file_descriptor_set!
+
+Includes generated protobuf file descriptor set.
+
+```rust
+let descriptor_bytes = include_file_descriptor_set!();
+// or with custom name:
+let descriptor_bytes = include_file_descriptor_set!("custom_name");
+```

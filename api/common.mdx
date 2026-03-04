@@ -1,0 +1,387 @@
+---
+title: 'bomboni_common'
+description: 'Common utilities for the Bomboni library including unique identifiers and date-time handling'
+---
+
+The `bomboni_common` crate provides common utilities used throughout the Bomboni library, including sortable unique identifiers and UTC date-time handling.
+
+## Id
+
+A semi-globally unique and sortable identifier based on ULID (Universally Unique Lexicographically Sortable Identifier).
+
+### Type Definition
+
+```rust
+pub struct Id(u128)
+```
+
+The `Id` type provides both uniqueness and sortability, making it ideal for distributed systems and database records.
+
+### Methods
+
+<ParamField path="Id::new" type="const fn(u128) -> Self">
+  Creates a new ID from a 128-bit integer.
+  
+  ```rust
+  let id = Id::new(123456789);
+  ```
+</ParamField>
+
+<ParamField path="Id::generate" type="fn() -> Self">
+  Generates a new random sortable ID.
+  
+  ```rust
+  let id = Id::generate();
+  ```
+</ParamField>
+
+<ParamField path="Id::generate_multiple" type="fn(count: usize) -> Vec<Self>">
+  Generates multiple random sortable IDs. Generated IDs are monotonically increasing.
+  
+  **Panics**: Panics if the ULID generator fails to generate an ID.
+  
+  ```rust
+  let ids = Id::generate_multiple(10);
+  assert_eq!(ids.len(), 10);
+  ```
+</ParamField>
+
+<ParamField path="Id::from_worker_parts" type="fn(time: OffsetDateTime, worker: u16, sequence: u16) -> Self">
+  Creates an ID from worker parts. Useful for distributed ID generation.
+  
+  **Panics**: Panics if the timestamp, worker ID, or sequence number is too large.
+  
+  ```rust
+  use time::OffsetDateTime;
+  
+  let id = Id::from_worker_parts(
+    OffsetDateTime::now_utc(),
+    42,  // worker ID
+    0    // sequence number
+  );
+  ```
+</ParamField>
+
+<ParamField path="Id::from_time_and_random" type="const fn(time: OffsetDateTime, random: u128) -> Self">
+  Creates an ID from time and a random number.
+  
+  ```rust
+  use time::OffsetDateTime;
+  
+  let id = Id::from_time_and_random(
+    OffsetDateTime::now_utc(),
+    rand::random()
+  );
+  ```
+</ParamField>
+
+<ParamField path="Id::decode_worker" type="fn(self) -> (OffsetDateTime, u16, u16)">
+  Decodes the ID into worker parts: timestamp, worker ID, and sequence number.
+  
+  ```rust
+  let id = Id::from_worker_parts(time, 42, 7);
+  let (timestamp, worker, sequence) = id.decode_worker();
+  assert_eq!(worker, 42);
+  assert_eq!(sequence, 7);
+  ```
+</ParamField>
+
+<ParamField path="Id::decode_time_and_random" type="fn(self) -> (OffsetDateTime, u128)">
+  Decodes the ID into time and randomness parts.
+  
+  ```rust
+  let id = Id::generate();
+  let (timestamp, random) = id.decode_time_and_random();
+  ```
+</ParamField>
+
+### Traits
+
+The `Id` type implements several standard traits:
+
+- `Display` - Formats the ID as a ULID string
+- `FromStr` - Parses an ID from a ULID string
+- `From<u8>`, `From<u16>`, `From<u32>`, `From<u64>` - Converts from unsigned integers
+- `From<i8>`, `From<i16>`, `From<i32>`, `From<i64>`, `From<i128>` - Converts from signed integers
+- `From<Ulid>` and `Into<Ulid>` - Converts to/from ULID
+- `Into<u128>` - Converts to 128-bit integer
+- `Serialize` and `Deserialize` (with `serde` feature)
+
+### ParseIdError
+
+Errors that can occur when parsing an `Id` from a string.
+
+```rust
+pub enum ParseIdError {
+    InvalidString,
+}
+```
+
+## WorkerIdGenerator
+
+Generator for IDs with a specific worker ID, suitable for distributed systems.
+
+### Type Definition
+
+```rust
+pub struct WorkerIdGenerator {
+    // fields omitted
+}
+```
+
+### Methods
+
+<ParamField path="WorkerIdGenerator::new" type="const fn(worker: u16) -> Self">
+  Creates a new worker ID generator with the specified worker ID.
+  
+  ```rust
+  use bomboni_common::id::worker::WorkerIdGenerator;
+  
+  let mut generator = WorkerIdGenerator::new(42);
+  ```
+</ParamField>
+
+<ParamField path="WorkerIdGenerator::generate" type="fn(&mut self) -> Id">
+  Generates a new ID with the worker's identifier. Each call increments an internal sequence number.
+  
+  ```rust
+  let mut g = WorkerIdGenerator::new(1);
+  let id1 = g.generate();
+  let id2 = g.generate();
+  assert_ne!(id1, id2);
+  ```
+</ParamField>
+
+<ParamField path="WorkerIdGenerator::generate_async" type="async fn(&mut self) -> Id">
+  Generates a new ID asynchronously. Same as `generate` but async-friendly.
+  
+  **Requires**: `tokio` feature
+  
+  ```rust
+  let mut g = WorkerIdGenerator::new(1);
+  let id = g.generate_async().await;
+  ```
+</ParamField>
+
+<ParamField path="WorkerIdGenerator::generate_multiple" type="fn(&mut self, count: usize) -> Vec<Id>">
+  Generates multiple IDs at once. More efficient than calling `generate` repeatedly.
+  
+  ```rust
+  let mut g = WorkerIdGenerator::new(1);
+  let ids = g.generate_multiple(100);
+  assert_eq!(ids.len(), 100);
+  ```
+</ParamField>
+
+<ParamField path="WorkerIdGenerator::generate_multiple_async" type="async fn(&mut self, count: usize) -> Vec<Id>">
+  Generates multiple IDs asynchronously. Same as `generate_multiple` but async-friendly.
+  
+  **Requires**: `tokio` feature
+  
+  ```rust
+  let mut g = WorkerIdGenerator::new(1);
+  let ids = g.generate_multiple_async(100).await;
+  ```
+</ParamField>
+
+## UtcDateTime
+
+A date and time in the UTC time zone with support for various serialization formats.
+
+### Type Definition
+
+```rust
+pub struct UtcDateTime(OffsetDateTime)
+```
+
+### Constants
+
+<ResponseField name="UtcDateTime::UNIX_EPOCH" type="UtcDateTime">
+  The Unix epoch (1970-01-01 00:00:00 UTC).
+  
+  ```rust
+  use bomboni_common::date_time::UtcDateTime;
+  
+  let epoch = UtcDateTime::UNIX_EPOCH;
+  ```
+</ResponseField>
+
+### Methods
+
+<ParamField path="UtcDateTime::now" type="fn() -> Self">
+  Returns the current UTC date and time.
+  
+  ```rust
+  let now = UtcDateTime::now();
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::new" type="const fn(seconds: i64, nanoseconds: i32) -> Self">
+  Creates a new UTC date time from seconds and nanoseconds since Unix epoch.
+  
+  If the timestamp is invalid, returns Unix epoch.
+  
+  ```rust
+  let dt = UtcDateTime::new(1609459200, 0); // 2021-01-01 00:00:00 UTC
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::from_timestamp" type="fn(seconds: i64, nanoseconds: i32) -> Result<Self, UtcDateTimeError>">
+  Creates a UTC date time from seconds and nanoseconds.
+  
+  Returns `UtcDateTimeError::NotUtc` if the timestamp is not valid.
+  
+  ```rust
+  let dt = UtcDateTime::from_timestamp(1609459200, 0)?;
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::from_seconds" type="const fn(seconds: i64) -> Result<Self, UtcDateTimeError>">
+  Creates a UTC date time from seconds since the Unix epoch.
+  
+  ```rust
+  let dt = UtcDateTime::from_seconds(1609459200)?;
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::from_nanoseconds" type="const fn(nanoseconds: i128) -> Result<Self, UtcDateTimeError>">
+  Creates a UTC date time from nanoseconds since the Unix epoch.
+  
+  ```rust
+  let dt = UtcDateTime::from_nanoseconds(1609459200_000_000_000)?;
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::timestamp" type="const fn(self) -> (i64, i32)">
+  Returns the timestamp as (seconds, nanoseconds) tuple.
+  
+  ```rust
+  let dt = UtcDateTime::now();
+  let (seconds, nanos) = dt.timestamp();
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::parse_rfc3339" type="fn(input: impl AsRef<str>) -> Result<Self, UtcDateTimeError>">
+  Parses an RFC 3339 formatted date time string.
+  
+  ```rust
+  let dt = UtcDateTime::parse_rfc3339("2021-01-01T00:00:00Z")?;
+  ```
+</ParamField>
+
+<ParamField path="UtcDateTime::format_rfc3339" type="fn(&self) -> Result<String, time::error::Format>">
+  Formats the date time as an RFC 3339 string.
+  
+  ```rust
+  let dt = UtcDateTime::now();
+  let formatted = dt.format_rfc3339()?;
+  // Output: "2024-03-04T12:34:56Z"
+  ```
+</ParamField>
+
+### Traits
+
+The `UtcDateTime` type implements several traits:
+
+- `Display` - Formats as RFC 3339 string
+- `FromStr` - Parses from RFC 3339 string
+- `From<OffsetDateTime>` and `Into<OffsetDateTime>`
+- `From<PrimitiveDateTime>` and `Into<PrimitiveDateTime>`
+- `From<SystemTime>`
+- `TryFrom<DateTime<Utc>>` and `Into<DateTime<Utc>>` (with `chrono` feature)
+- `Serialize` and `Deserialize` (with `serde` feature)
+
+### UtcDateTimeError
+
+Errors that can occur when working with `UtcDateTime`.
+
+```rust
+pub enum UtcDateTimeError {
+    InvalidNanoseconds,
+    NotUtc,
+    InvalidFormat(String),
+    OutOfRange,
+}
+```
+
+## Feature Flags
+
+The `bomboni_common` crate supports the following optional features:
+
+<ResponseField name="serde" type="feature">
+  Enables serialization and deserialization support via serde.
+</ResponseField>
+
+<ResponseField name="tokio" type="feature">
+  Enables async methods for ID generation using tokio runtime.
+</ResponseField>
+
+<ResponseField name="chrono" type="feature">
+  Enables conversions between `UtcDateTime` and chrono's `DateTime<Utc>`.
+</ResponseField>
+
+<ResponseField name="wasm" type="feature">
+  Enables WebAssembly support with JavaScript interop.
+</ResponseField>
+
+<ResponseField name="postgres" type="feature">
+  Enables PostgreSQL type conversions for `Id` and `UtcDateTime`.
+</ResponseField>
+
+<ResponseField name="mysql" type="feature">
+  Enables MySQL type conversions for `Id` and `UtcDateTime`.
+</ResponseField>
+
+## Examples
+
+### Generating Unique IDs
+
+```rust
+use bomboni_common::id::Id;
+
+// Generate a single ID
+let id = Id::generate();
+println!("Generated ID: {}", id);
+
+// Generate multiple IDs efficiently
+let ids = Id::generate_multiple(100);
+
+// Parse from string
+let parsed: Id = "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse()?;
+```
+
+### Worker-based ID Generation
+
+```rust
+use bomboni_common::id::worker::WorkerIdGenerator;
+
+// Create a generator for worker 42
+let mut generator = WorkerIdGenerator::new(42);
+
+// Generate IDs with worker identifier
+let id1 = generator.generate();
+let id2 = generator.generate();
+
+// Decode to verify worker ID
+let (timestamp, worker_id, sequence) = id1.decode_worker();
+assert_eq!(worker_id, 42);
+```
+
+### Working with UTC DateTimes
+
+```rust
+use bomboni_common::date_time::UtcDateTime;
+
+// Current time
+let now = UtcDateTime::now();
+
+// Parse from RFC 3339 string
+let dt = UtcDateTime::parse_rfc3339("2021-01-01T00:00:00Z")?;
+
+// Format as string
+let formatted = dt.format_rfc3339()?;
+println!("Formatted: {}", formatted);
+
+// Create from timestamp
+let dt = UtcDateTime::from_seconds(1609459200)?;
+```

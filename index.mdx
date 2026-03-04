@@ -1,97 +1,198 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Bomboni documentation
+mode: custom
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-b from-[#A33522] via-[#CE422B] to-[#E85D3A] dark:from-[#1a1d27] dark:via-[#0f1117] dark:to-[#0f1117] py-20">
+  <div className="absolute inset-0 bg-black/40 dark:bg-black/20"></div>
+  <div className="relative max-w-6xl mx-auto px-6 text-center">
+    <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
+      Build robust Rust applications
+    </h1>
+    <p className="text-xl text-white/90 max-w-3xl mx-auto mb-8">
+      A comprehensive utility library with support for WebAssembly, Protocol Buffers, gRPC, and Google AIP-compliant API requests
+    </p>
+    <div className="flex flex-wrap justify-center gap-4">
+      <a 
+        href="/quickstart" 
+        className="px-8 py-3 bg-white text-[#CE422B] font-semibold rounded-lg hover:bg-gray-100 transition-colors no-underline"
+      >
+        Get Started
+      </a>
+      <a 
+        href="/api/common" 
+        className="px-8 py-3 border-2 border-white/30 bg-white/10 text-white font-semibold rounded-lg hover:bg-white/20 transition-colors no-underline"
+      >
+        API Reference
+      </a>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Quick start</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Get up and running with Bomboni in minutes</p>
+  
+  <Steps>
+    <Step title="Add Bomboni to your project">
+      Add the crate to your `Cargo.toml` with the features you need:
+      
+      ```toml Cargo.toml
+      [dependencies]
+      bomboni = { version = "0.2", features = ["request", "proto", "wasm"] }
+      ```
+      
+      <Accordion title="Available features">
+        - `derive` - Enable derive macros for request parsing and WASM bindings
+        - `prost` - Protocol Buffers utilities with prost
+        - `proto` - Google well-known protobuf types
+        - `request` - API request parsing, filtering, and validation
+        - `template` - Handlebars template utilities
+        - `wasm` - WebAssembly support with TypeScript bindings
+        - `fs` - File system utilities
+        - `postgres` - PostgreSQL type conversions
+        - `mysql` - MySQL type conversions
+      </Accordion>
+    </Step>
+    
+    <Step title="Generate unique identifiers">
+      Use ULID-based IDs for sortable, unique identifiers:
+      
+      ```rust
+      use bomboni::common::id::Id;
+      
+      // Generate a random sortable ID
+      let id = Id::generate();
+      println!("ID: {}", id);
+      
+      // Parse from string
+      let id: Id = "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().unwrap();
+      ```
+    </Step>
+    
+    <Step title="Filter and query your data">
+      Build Google AIP-compliant filters and queries:
+      
+      ```rust
+      use bomboni::request::filter::Filter;
+      
+      // Parse complex filter expressions
+      let filter = Filter::parse(r#"
+          age >= 18 AND status = "active"
+      "#).unwrap();
+      
+      // Evaluate against your data
+      let result = filter.evaluate(&my_item).unwrap();
+      ```
+      
+      <Note>
+        Bomboni supports Google AIP-160 compliant filtering with logical operators (AND, OR, NOT) and comparison operators.
+      </Note>
+    </Step>
+    
+    <Step title="Generate SQL from filters">
+      Convert filters to SQL for PostgreSQL or MySQL:
+      
+      ```rust
+      use bomboni::request::sql::{SqlFilterBuilder, SqlDialect};
+      
+      let (sql, args) = SqlFilterBuilder::new(SqlDialect::Postgres, &schema)
+          .build(&filter)
+          .unwrap();
+      
+      // Use with your database query
+      println!("WHERE {}", sql);
+      ```
+    </Step>
+  </Steps>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Explore by topic</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Deep dive into each module of Bomboni</p>
+  
+  <CardGroup cols={3}>
+    <Card title="Core modules" icon="cube" href="/modules/common">
+      Unique IDs, UTC datetime, and common utilities
+    </Card>
+    <Card title="API requests" icon="filter" href="/requests/overview">
+      Filtering, ordering, pagination, and validation
+    </Card>
+    <Card title="Protocol Buffers" icon="box" href="/protobuf/overview">
+      Prost utilities and enhanced Google types
+    </Card>
+    <Card title="WebAssembly" icon="globe" href="/wasm/overview">
+      TypeScript bindings and JavaScript interop
+    </Card>
+    <Card title="Templates" icon="file-code" href="/advanced/templates">
+      Handlebars with custom helpers
+    </Card>
+    <Card title="Database integration" icon="database" href="/advanced/database-integration">
+      PostgreSQL and MySQL support
+    </Card>
+  </CardGroup>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Key features</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Everything you need to build production-ready applications</p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">ULID-based identifiers</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Generate sortable, unique IDs with support for both random and worker-based generation for distributed systems
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Google AIP compliance</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Filter parsing, list queries, search queries, and pagination following Google API Improvement Proposals
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">SQL generation</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Convert filters and ordering to SQL queries for PostgreSQL and MySQL with type-safe parameters
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Parse derive macros</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Automatic conversion between protobuf messages and Rust types with powerful field mapping options
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">WebAssembly ready</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Full WASM support with TypeScript declaration generation for seamless browser integration
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27]">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Enhanced protobuf types</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Google well-known types with additional functionality, serde support, and ergonomic conversions
+      </p>
+    </div>
+  </div>
+</div>
 
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gradient-to-br from-gray-50 to-white dark:from-[#1a1d27] dark:to-[#0f1117] p-10 text-center">
+    <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Ready to get started?</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-8">
+      Follow our quickstart guide to integrate Bomboni into your Rust application in minutes
+    </p>
+    <a 
+      href="/quickstart" 
+      className="inline-block px-8 py-3 bg-[#CE422B] text-white font-semibold rounded-lg hover:bg-[#A33522] transition-colors no-underline"
+    >
+      Get Started
+    </a>
+  </div>
+</div>

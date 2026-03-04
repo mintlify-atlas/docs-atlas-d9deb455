@@ -1,0 +1,198 @@
+---
+title: 'Request Utilities Overview'
+description: 'Comprehensive utilities for building and processing API requests following Google AIP standards'
+---
+
+## Introduction
+
+The `bomboni_request` crate provides comprehensive utilities for building and processing API requests that follow Google AIP (API Improvement Proposals) standards. It offers a complete toolkit for implementing production-ready API endpoints with filtering, ordering, pagination, and SQL generation capabilities.
+
+## Google AIP Standards
+
+This library implements several key Google AIP standards:
+
+<CardGroup cols={2}>
+  <Card title="AIP-132" icon="list">
+    Standard List method with pagination, filtering, and ordering support
+  </Card>
+  <Card title="AIP-160" icon="filter">
+    CEL-based filtering language with logical and comparison operators
+  </Card>
+</CardGroup>
+
+These standards provide a consistent, well-documented approach to API design that's battle-tested across Google's APIs.
+
+## Core Concepts
+
+### Filtering
+
+Filter expressions use the Common Expression Language (CEL) syntax, supporting:
+
+- **Logical operators**: `AND`, `OR`, `NOT`
+- **Comparison operators**: `=`, `!=`, `<`, `<=`, `>`, `>=`, `:`
+- **Complex nested expressions** with parentheses
+- **Field validation** against schemas
+
+```rust
+use bomboni_request::filter::Filter;
+
+let filter = Filter::parse(r#"
+    user.age >= 18
+    AND user.id:"4" 
+    AND NOT (task.deleted = false)
+"#).unwrap();
+```
+
+### Ordering
+
+Ordering specifications allow sorting by multiple fields with explicit directions:
+
+```rust
+use bomboni_request::ordering::Ordering;
+
+let ordering = Ordering::parse("displayName desc, age asc").unwrap();
+```
+
+### Pagination
+
+Secure pagination with multiple token types:
+
+- **Plain**: No encoding (development/internal use)
+- **Base64**: Simple encoding
+- **AES256**: Encrypted tokens with symmetric key
+- **RSA**: Encrypted tokens with asymmetric keys
+
+### Schema Validation
+
+The `SchemaMapped` trait enables type-safe validation of filters and ordering against defined schemas:
+
+```rust
+use bomboni_request::schema::{Schema, FieldMemberSchema, ValueType};
+use bomboni_macros::btree_map_into;
+
+let schema = Schema {
+    members: btree_map_into! {
+        "id" => FieldMemberSchema::new_ordered(ValueType::String),
+        "age" => FieldMemberSchema::new_ordered(ValueType::Integer),
+        "name" => FieldMemberSchema::new(ValueType::String),
+    },
+};
+
+filter.validate(&schema, None).unwrap();
+```
+
+## When to Use These Utilities
+
+<AccordionGroup>
+  <Accordion title="Building List APIs">
+    Use `ListQueryBuilder` when implementing standard list endpoints that need pagination, filtering, and ordering. This is ideal for resource listing endpoints following AIP-132.
+  </Accordion>
+
+  <Accordion title="Search Functionality">
+    Use `SearchQueryBuilder` when you need fuzzy text search combined with filters and pagination. Perfect for search endpoints that need to support query strings.
+  </Accordion>
+
+  <Accordion title="SQL Database Integration">
+    Use `SqlFilterBuilder` to convert filter expressions and ordering into SQL WHERE clauses and ORDER BY statements. Supports both PostgreSQL and MySQL dialects.
+  </Accordion>
+
+  <Accordion title="Request Validation">
+    Use the `Parse` derive macro to automatically validate and transform incoming API requests (e.g., from Protocol Buffers) into validated domain models.
+  </Accordion>
+</AccordionGroup>
+
+## Feature Flags
+
+The crate supports several optional features:
+
+| Feature | Description |
+|---------|-------------|
+| `derive` | Enable derive macros for request parsing |
+| `testing` | Enable testing utilities and schemas |
+| `tonic` | Enable gRPC integration with tonic |
+| `wasm` | Enable WebAssembly support |
+| `postgres` | Enable PostgreSQL type conversions |
+| `mysql` | Enable MySQL type conversions |
+
+## Architecture Overview
+
+The request utilities follow a layered architecture:
+
+<Steps>
+  <Step title="Parsing Layer">
+    Parse filter strings, ordering specifications, and page tokens from request parameters
+  </Step>
+  
+  <Step title="Validation Layer">
+    Validate parsed expressions against schemas to ensure type safety and field existence
+  </Step>
+  
+  <Step title="Evaluation Layer">
+    Evaluate filters and ordering against in-memory data structures, or convert to SQL
+  </Step>
+  
+  <Step title="Response Generation">
+    Build page tokens for next page of results based on the last returned item
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Filtering" icon="filter" href="/requests/filtering">
+    Learn about filter expressions and AIP-160 compliance
+  </Card>
+  <Card title="Ordering" icon="arrow-down-a-z" href="/requests/ordering">
+    Understand ordering specifications
+  </Card>
+  <Card title="Pagination" icon="pages" href="/requests/pagination">
+    Implement pagination with ListQuery and SearchQuery
+  </Card>
+  <Card title="SQL Generation" icon="database" href="/requests/sql-generation">
+    Convert filters to SQL queries
+  </Card>
+  <Card title="Parse Derive" icon="code" href="/requests/parse-derive">
+    Auto-generate request parsers
+  </Card>
+</CardGroup>
+
+## Example: Complete API Endpoint
+
+```rust
+use bomboni_request::{
+    filter::Filter,
+    ordering::Ordering,
+    query::list::{ListQueryBuilder, ListQueryConfig},
+    query::page_token::plain::PlainPageTokenBuilder,
+};
+
+// Define your schema
+let schema = UserItem::get_schema();
+
+// Create a list query builder
+let builder = ListQueryBuilder::new(
+    schema,
+    BTreeMap::new(),
+    ListQueryConfig {
+        max_page_size: Some(100),
+        default_page_size: 20,
+        primary_ordering_term: Some(OrderingTerm {
+            name: "id".into(),
+            direction: OrderingDirection::Ascending,
+        }),
+        max_filter_length: Some(1000),
+        max_ordering_length: Some(100),
+    },
+    PlainPageTokenBuilder {},
+);
+
+// Parse incoming request
+let query = builder.build(
+    Some(50),                        // page_size
+    None,                            // page_token
+    Some(r#"age >= 18"#),            // filter
+    Some("name desc")                // ordering
+).unwrap();
+
+// Use query.filter, query.ordering, query.page_size in your handler
+```
