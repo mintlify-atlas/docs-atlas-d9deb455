@@ -1,0 +1,147 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Bomboni",
+  "projectDescription": "A comprehensive utility library for building robust Rust applications with support for WebAssembly, Protocol Buffers, gRPC, and Google AIP-compliant API requests.",
+  "theme": "aspen",
+  "primaryColor": "#CE422B",
+  "lightColor": "#E85D3A",
+  "darkColor": "#A33522",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Modules",
+            "pages": [
+              "modules/common",
+              "modules/core",
+              "modules/macros",
+              "modules/fs"
+            ]
+          },
+          {
+            "group": "Protocol Buffers",
+            "pages": [
+              "protobuf/overview",
+              "protobuf/prost",
+              "protobuf/proto-types",
+              "protobuf/code-generation"
+            ]
+          },
+          {
+            "group": "API Requests",
+            "pages": [
+              "requests/overview",
+              "requests/filtering",
+              "requests/ordering",
+              "requests/pagination",
+              "requests/sql-generation",
+              "requests/parse-derive"
+            ]
+          },
+          {
+            "group": "WebAssembly",
+            "pages": [
+              "wasm/overview",
+              "wasm/typescript-bindings",
+              "wasm/javascript-interop"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/templates",
+              "advanced/database-integration",
+              "advanced/grpc-services"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core APIs",
+            "pages": [
+              "api/common",
+              "api/core",
+              "api/macros",
+              "api/fs"
+            ]
+          },
+          {
+            "group": "Protocol Buffers",
+            "pages": [
+              "api/prost",
+              "api/proto"
+            ]
+          },
+          {
+            "group": "Request Handling",
+            "pages": [
+              "api/request",
+              "api/request-derive"
+            ]
+          },
+          {
+            "group": "WebAssembly",
+            "pages": [
+              "api/wasm",
+              "api/wasm-core",
+              "api/wasm-derive"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/template"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "ULID-based unique identifier generation with worker support",
+    "UTC datetime handling with database integration",
+    "Google AIP-160 compliant filter parsing and evaluation",
+    "List and search query builders with pagination",
+    "SQL generation for PostgreSQL and MySQL",
+    "Parse derive macros for automatic request conversion",
+    "Enhanced Protocol Buffers utilities with prost",
+    "Google well-known types with additional functionality",
+    "WebAssembly support with TypeScript declaration generation",
+    "Handlebars template utilities with custom helpers",
+    "File system utilities for recursive file operations"
+  ],
+  "publicApiSurface": [
+    "bomboni_common::id::Id",
+    "bomboni_common::id::worker::WorkerIdGenerator",
+    "bomboni_common::date_time::UtcDateTime",
+    "bomboni_request::filter::Filter",
+    "bomboni_request::ordering::Ordering",
+    "bomboni_request::query::list::ListQueryBuilder",
+    "bomboni_request::query::search::SearchQueryBuilder",
+    "bomboni_request::query::page_token",
+    "bomboni_request::sql::SqlFilterBuilder",
+    "bomboni_request::schema::Schema",
+    "bomboni_request_derive::Parse",
+    "bomboni_prost::compile",
+    "bomboni_proto::google::protobuf::Any",
+    "bomboni_proto::google::rpc::Status",
+    "bomboni_proto::google::rpc::Code",
+    "bomboni_wasm::derive::Tsify",
+    "bomboni_template::helpers::register_helpers",
+    "bomboni_fs::visit_files",
+    "bomboni_fs::visit_files_contents"
+  ]
+}
